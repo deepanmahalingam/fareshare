@@ -1,0 +1,16 @@
+project_id = "fareshare"
+
+[db]
+major_version = 17
+
+[auth]
+site_url = "http://localhost:5173"
+enable_anonymous_sign_ins = true
+
+# The functions verify the caller's token themselves (auth.getUser), which works
+# with both legacy and asymmetric JWT signing keys.
+[functions.manage-invitation]
+verify_jwt = false
+
+[functions.join-trip]
+verify_jwt = false
