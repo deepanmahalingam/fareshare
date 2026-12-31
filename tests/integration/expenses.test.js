@@ -195,7 +195,7 @@ describe('participants and archiving', () => {
   test('an archived trip is read-only until restored', async () => {
     const t = await makeTrip(db);
     const args = await save(t, 'Arun', { payer: 'Arun', amount: 100, shares: { Vijay: 100 } });
-    const archive = (value) => db.as('authenticated', t.users.Deepak, (q) => q(`update public.trips set archived_at = ${value} where id = $1`, [t.trip]));
+    const archive = (value) => db.admin(`update public.trips set archived_at = ${value} where id = $1`, [t.trip]);
     await archive('now()');
     await expect(save(t, 'Arun', { payer: 'Arun', amount: 100, shares: { Vijay: 100 } })).rejects.toThrow('TRIP_ARCHIVED');
     await expect(call(t, 'Arun', 'delete_expense', { p_id: args.p_id })).rejects.toThrow('TRIP_ARCHIVED');

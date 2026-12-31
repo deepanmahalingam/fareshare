@@ -25,6 +25,10 @@ export function createDeps(): Deps {
       if (error) throw new Error(`${fn}: ${error.message}`);
       return data;
     },
+    async removeFiles(paths) {
+      const { error } = await admin.storage.from('trip-photos').remove(paths);
+      if (error) throw new Error(`remove photos: ${error.message}`);
+    },
     ipSecret: key,
     allowedOrigins: (Deno.env.get('ALLOWED_ORIGINS') ?? '').split(',').map((o) => o.trim()).filter(Boolean),
   };

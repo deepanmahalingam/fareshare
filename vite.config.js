@@ -4,9 +4,10 @@ import { defineConfig, loadEnv } from 'vite';
 
 /** Allows connections only to this app and its own Supabase project. */
 function contentSecurityPolicy(supabaseUrl) {
+  const images = supabaseUrl ? ` ${new URL(supabaseUrl).origin}` : '';
   const connect = supabaseUrl ? ` ${new URL(supabaseUrl).origin} ${new URL(supabaseUrl).origin.replace(/^http/, 'ws')}` : '';
   const policy = [
-    "default-src 'none'", "script-src 'self'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data:", "manifest-src 'self'",
+    "default-src 'none'", "script-src 'self'", "style-src 'self' 'unsafe-inline'", `img-src 'self' data:${images}`, "manifest-src 'self'",
     "worker-src 'self'", `connect-src 'self'${connect}`, "base-uri 'none'", "form-action 'none'",
   ].join('; ');
   return {

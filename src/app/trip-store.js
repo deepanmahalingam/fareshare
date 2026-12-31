@@ -28,7 +28,7 @@ function createStore(id) {
   let timer = 0;
 
   const store = {
-    id, data: null, previous: null, news: [], fresh: [], error: null, status: 'connecting', refreshing: false,
+    id, data: null, deleted: false, news: [], fresh: [], error: null, status: 'connecting', refreshing: false,
     subscribe(fn) {
       listeners.add(fn);
       return () => listeners.delete(fn);
@@ -67,7 +67,10 @@ function createStore(id) {
         store.error = null;
       } catch (error) {
         store.error = error;
-        if (error.code === 'NOT_FOUND') store.data = null; // removed or deleted
+        if (error.code === 'NOT_FOUND') { // removed or deleted
+          store.deleted ||= store.data?.closure?.action === 'delete';
+          store.data = null;
+        }
       }
     } while (again && !signal.aborted);
     store.refreshing = false;

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { inject } from 'vitest';
 import { createHandler } from '../../supabase/functions/_shared/http.ts';
+import { cleanPhotos } from '../../supabase/functions/clean-photos/action.ts';
 import { joinTrip } from '../../supabase/functions/join-trip/action.ts';
 import { manageInvitation } from '../../supabase/functions/manage-invitation/action.ts';
 import { createDatabase } from './postgres.mjs';
@@ -13,10 +14,11 @@ export function edgeFunctions(db) {
   const deps = {
     getUserId: async (token) => (await db.admin('select id from auth.users where id::text = $1', [token]))[0]?.id ?? null,
     rpc: (fn, args) => db.rpc('service_role', null, fn, args),
+    removeFiles: async (paths) => { await db.admin("delete from storage.objects where bucket_id = 'trip-photos' and name = any($1)", [paths]); },
     ipSecret: 'test-secret',
     allowedOrigins: [],
   };
-  const handlers = { 'join-trip': createHandler(deps, joinTrip), 'manage-invitation': createHandler(deps, manageInvitation) };
+  const handlers = { 'join-trip': createHandler(deps, joinTrip), 'manage-invitation': createHandler(deps, manageInvitation), 'clean-photos': createHandler(deps, cleanPhotos) };
   return async (name, user, body, ip = '10.0.0.1') => {
     const headers = { 'content-type': 'application/json', 'x-forwarded-for': ip };
     if (user) headers.authorization = `Bearer ${user}`;

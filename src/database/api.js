@@ -32,8 +32,24 @@ async function requireRow(request) {
 }
 export const updateTrip = (tripId, fields) =>
   requireRow(supabase.from('trips').update(fields).eq('id', tripId).select('id'));
-export const deleteTrip = (tripId) =>
-  requireRow(supabase.from('trips').delete().eq('id', tripId).select('id'));
+export const restoreTrip = (tripId) => rpc('restore_trip', { p_trip: tripId });
+
+// Archiving and deleting need everyone's approval. Both return 'pending',
+// 'archived' or 'deleted'; a vote against returns 'withdrawn'.
+export const requestClosure = (tripId, action) => rpc('request_closure', { p_trip: tripId, p_action: action });
+export const voteClosure = (tripId, closureId, approve) => rpc('vote_closure', { p_trip: tripId, p_closure: closureId, p_approve: approve });
+export const openClosures = () => run(supabase.from('trip_closures').select('trip_id,action'));
+
+// Photos
+const bucket = () => supabase.storage.from('trip-photos');
+export const addPhoto = (args) => rpc('add_photo', args);
+export const finishPhoto = (id) => rpc('finish_photo', { p_id: id });
+export const deletePhoto = (id) => rpc('delete_photo', { p_id: id });
+export const listPhotos = (tripId, page = {}) => rpc('list_photos', { p_trip: tripId, ...page });
+export const storePhoto = (path, blob) => run(bucket().upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' }));
+export const signPhotos = (paths, seconds) => run(bucket().createSignedUrls(paths, seconds));
+export const fetchPhoto = (path) => run(bucket().download(path));
+export const cleanPhotos = () => invoke('clean-photos', {});
 
 // Participants
 export const addParticipant = (tripId, name) => rpc('add_participant', { p_trip: tripId, p_name: name });

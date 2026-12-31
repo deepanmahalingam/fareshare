@@ -4,7 +4,8 @@
 Browser (GitHub Pages, vanilla JS)
   ├─ supabase-js ──► PostgreSQL: tables behind RLS, plus SQL functions
   ├─ WebSocket ────► Realtime: "trip X is at revision N"
-  └─ HTTPS ────────► Edge Functions: manage-invitation, join-trip
+  ├─ HTTPS ────────► Storage: private bucket trip-photos
+  └─ HTTPS ────────► Edge Functions: manage-invitation, join-trip, clean-photos
 ```
 
 supabase-js is the only runtime dependency. The first visit loads about 65 kB gzipped; each screen is a separate chunk of 1 to 4 kB.
@@ -19,6 +20,8 @@ supabase-js is the only runtime dependency. The first visit loads about 65 kB gz
 | `trip_invitations` | SHA-256 hash of the link token, expiry, revocation |
 | `expenses`, `expense_splits` | An expense and each person's exact share |
 | `settlements` | Payments made outside the app. Reversed, never deleted |
+| `trip_photos` | Who added each photo, and its size. The files are in Storage |
+| `trip_closures`, `trip_closure_votes` | The open request to archive or delete a trip, and who approved it |
 | `trip_activity` | A revision number per trip, bumped by triggers |
 
 Composite foreign keys such as `(trip_id, paid_by) → trip_members (trip_id, id)` make it impossible for a row to point at another trip's participant or use another currency.
@@ -46,6 +49,20 @@ Any change bumps `trip_activity.revision` in the same transaction. Open apps hea
 | Two people mark one debt as paid | Writes to a trip are serialised, and paying more than is owed needs confirmation |
 
 The service worker stores only the built app files. Supabase responses are never cached.
+
+## Photos
+
+The browser resizes each photo to 1800 px plus a 360 px thumbnail and re-encodes it as JPEG, which also removes the location stored by the camera. `add_photo` registers the photo, which is what allows its two files to be uploaded; `finish_photo` makes it visible once both are stored. A trip holds up to 300 photos, roughly 100 to 200 MB. Supabase's free plan includes 1 GB of storage for the whole project.
+
+Deleting a photo or a trip queues its files in `private.photo_cleanup`, because SQL can't remove stored files. The app then calls `clean-photos`, which deletes whatever is queued. If that call is lost, the next one picks the files up.
+
+## Archiving and deleting a trip
+
+Any participant can ask. The database carries it out only when every balance is zero **and** everyone who has joined has approved.
+
+- Names nobody has claimed don't vote. Someone who joins during the vote has to approve too.
+- One refusal cancels the request, and so does any change to expenses or payments, or removing or releasing someone who has joined.
+- Each vote names the request it is for, so an approval to archive can never count towards deleting.
 
 ## Rules worth knowing
 

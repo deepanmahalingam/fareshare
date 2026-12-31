@@ -49,7 +49,7 @@ export function tripSummaryText(data) {
 
 export function download(filename, text, type) {
   const link = document.createElement('a');
-  link.href = URL.createObjectURL(new Blob([type === 'text/csv' ? `\uFEFF${text}` : text], { type: `${type};charset=utf-8` }));
+  link.href = URL.createObjectURL(new Blob([type === 'text/csv' ? `\uFEFF${text}` : text], { type: type.startsWith('text/') ? `${type};charset=utf-8` : type }));
   link.download = filename;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 10_000);

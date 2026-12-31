@@ -8,6 +8,8 @@ export interface Deps {
   getUserId(token: string): Promise<string | null>;
   /** Calls a database function with the service role. */
   rpc: Rpc;
+  /** Deletes files from the photo bucket. */
+  removeFiles(paths: string[]): Promise<void>;
   /** Key for hashing client IPs before they are stored. */
   ipSecret: string;
   /** Allowed browser origins; empty means any origin. */
@@ -19,6 +21,7 @@ export interface Context {
   body: Record<string, unknown>;
   ipKey: string;
   rpc: Rpc;
+  removeFiles(paths: string[]): Promise<void>;
 }
 
 export class HttpError extends Error {
@@ -74,7 +77,7 @@ export function createHandler(deps: Deps, action: (ctx: Context) => Promise<unkn
 
       const ip = (req.headers.get('x-forwarded-for') ?? 'unknown').split(',')[0].trim();
       const ipKey = await hmac(deps.ipSecret, ip);
-      const result = await action({ userId, body: body as Record<string, unknown>, ipKey, rpc: deps.rpc });
+      const result = await action({ userId, body: body as Record<string, unknown>, ipKey, rpc: deps.rpc, removeFiles: deps.removeFiles });
       return reply(200, result);
     } catch (error) {
       if (error instanceof HttpError) return reply(error.status, { error: error.code });

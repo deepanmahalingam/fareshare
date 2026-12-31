@@ -1,6 +1,5 @@
 import { html, setHtml } from '../app/html.js';
-import { closeTrip } from '../app/trip-store.js';
-import { go } from '../app/router.js';
+import { closureCard } from '../components/closure.js';
 import { avatar, busy, confirmSheet, openSheet, options, toast } from '../components/ui.js';
 import * as api from '../database/api.js';
 import { copyText, inviteMessage, inviteUrl, nativeShare, savedToken, saveToken, whatsappUrl } from '../services/share.js';
@@ -18,14 +17,15 @@ function memberRow(m, data) {
 
 export function view(data) {
   const { trip, members } = data;
-  return html`<section class="card pad"><h2>${trip.name}</h2><p class="muted">${[trip.destination, formatRange(trip.start_date, trip.end_date), trip.currency].filter(Boolean).join(' · ')}</p>
+  return html`${closureCard(data)}<section class="card pad"><h2>${trip.name}</h2><p class="muted">${[trip.destination, formatRange(trip.start_date, trip.end_date), trip.currency].filter(Boolean).join(' · ')}</p>
       ${trip.description && html`<p class="prose">${trip.description}</p>`}${data.is_creator && html`<a class="button small" href="#/trip/${trip.id}/edit">Edit trip</a>`}</section>
     ${data.is_creator && html`<section><h2 class="section">Invite friends</h2><div class="card pad" id="invite"><p class="muted">Checking link…</p></div></section>`}
     <section><h2 class="section">Participants${data.is_creator && !trip.archived_at && html`<button class="link" type="button" data-action="add-member">Add</button>`}</h2>
       <ul class="card list">${members.map((m) => memberRow(m, data))}</ul></section>
     <section><h2 class="section">Export</h2><ul class="card list">${row('Expenses (CSV)', 'export-csv')}${row('Trip summary (text)', 'export-summary')}
       <li><a class="item" href="#/trip/${trip.id}/report"><span class="item-main"><strong>Printable report</strong></span></a></li></ul></section>
-    ${data.is_creator && html`<section><h2 class="section">Trip</h2><ul class="card list">${trip.archived_at ? row('Restore trip', 'restore') : row('Archive trip', 'archive')}${row('Delete trip', 'delete-trip', 'negative')}</ul></section>`}`;
+    ${!data.closure && html`<section><h2 class="section">Finish the trip</h2><ul class="card list">${!trip.archived_at ? row('Archive trip', 'archive') : data.is_creator && row('Restore trip', 'restore')}${row('Delete trip', 'delete-trip', 'negative')}</ul>
+      <p class="hint below">To archive or delete, all balances must be settled and everyone who joined must approve.</p></section>`}`;
 }
 
 export async function mount(main, store, signal) {
@@ -98,11 +98,6 @@ export const actions = (store, main) => {
     if (await copyText(url)) toast('Link copied', 'success');
     else openSheet('Copy this link', html`<input readonly aria-label="Invitation link" value="${url}">`);
   };
-  const setArchived = (button, archived) => busy(button, async () => {
-    await api.updateTrip(store.id, { archived_at: archived ? new Date().toISOString() : null });
-    toast(archived ? 'Trip archived' : 'Trip restored', 'success');
-    await store.refresh();
-  });
   return {
     async 'share-invite'() { if (!(await nativeShare({ title: store.data.trip.name, text: invite().text }))) await copy(); },
     'copy-invite': copy,
@@ -150,20 +145,10 @@ export const actions = (store, main) => {
       const exporter = await import('../services/export.js');
       exporter.download(`${exporter.fileName(store.data.trip, 'summary')}.txt`, exporter.tripSummaryText(store.data), 'text/plain');
     }),
-    async archive(button) {
-      if (await confirmSheet({ title: 'Archive this trip?', text: 'It becomes read-only for everyone, including payments, until you restore it.', confirm: 'Archive' })) setArchived(button, true);
-    },
-    restore: (button) => setArchived(button, false),
-    async 'delete-trip'(button) {
-      const { trip } = store.data;
-      if (!(await confirmSheet({ title: 'Delete this trip?', text: 'All expenses, payments and participants will be permanently deleted for everyone. This can’t be undone.', confirm: 'Delete trip', danger: true, typed: trip.name }))) return;
-      busy(button, async () => {
-        await api.deleteTrip(trip.id);
-        saveToken(trip.id, null);
-        closeTrip();
-        toast('Trip deleted', 'success');
-        go('');
-      });
-    },
+    restore: (button) => busy(button, async () => {
+      await api.restoreTrip(store.id);
+      toast('Trip restored', 'success');
+      await store.refresh();
+    }),
   };
 };

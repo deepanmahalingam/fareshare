@@ -14,3 +14,6 @@ verify_jwt = false
 
 [functions.join-trip]
 verify_jwt = false
+
+[functions.clean-photos]
+verify_jwt = false

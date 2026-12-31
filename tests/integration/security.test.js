@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { expenseArgs, makeTrip, openDatabase } from '../support/fixtures.mjs';
 
 let db, a, b, outsider;
-const TABLES = ['profiles', 'trips', 'trip_members', 'trip_invitations', 'expenses', 'expense_splits', 'settlements', 'trip_activity'];
+const TABLES = ['profiles', 'trips', 'trip_members', 'trip_invitations', 'expenses', 'expense_splits', 'settlements', 'trip_activity', 'trip_photos', 'trip_closures', 'trip_closure_votes'];
 const call = (user, fn, args) => db.rpc('authenticated', user, fn, args);
 const sql = (user, text, params) => db.as('authenticated', user, (q) => q(text, params));
 const insertExpense = (user, t, createdBy, id = randomUUID()) => db.as('authenticated', user, async (q) => {
@@ -155,8 +155,10 @@ describe('creator-only operations', () => {
   test('members cannot edit, archive, delete or take over the trip', async () => {
     const update = (user, set) => sql(a.users[user], `update public.trips set ${set} where id = $1 returning id`, [a.trip]);
     expect(await update('Arun', "name = 'Mine'")).toEqual([]);
-    expect(await update('Arun', 'archived_at = now()')).toEqual([]);
-    expect(await sql(a.users.Arun, 'delete from public.trips where id = $1 returning id', [a.trip])).toEqual([]);
+    for (const user of ['Arun', 'Deepak']) { // not even the creator, directly
+      await expect(update(user, 'archived_at = now()')).rejects.toThrow(/permission denied/);
+      await expect(sql(a.users[user], 'delete from public.trips where id = $1', [a.trip])).rejects.toThrow(/permission denied/);
+    }
     await expect(update('Arun', `creator_id = '${a.users.Arun}'`)).rejects.toThrow(/permission denied/);
     expect(await update('Deepak', "name = 'Goa 2026'")).toHaveLength(1);
   });
@@ -190,11 +192,13 @@ describe('creator-only operations', () => {
     await expect(sql(a.users.Arun, 'update public.profiles set id = $1', [outsider])).rejects.toThrow(/permission denied/);
   });
 
-  test('the creator can delete the trip and everything in it', async () => {
+  test('an approved deletion removes the trip and everything in it', async () => {
     const t = await makeTrip(db, ['Zed', 'Yan']);
     await call(t.users.Zed, 'save_expense', expenseArgs(t, { payer: 'Zed', amount: 10, shares: { Yan: 10 } }));
     await call(t.users.Zed, 'record_settlement', { p_id: randomUUID(), p_trip: t.trip, p_from: t.members.Yan, p_to: t.members.Zed, p_amount_minor: 10, p_paid_on: '2026-01-12' });
-    expect(await sql(t.users.Zed, 'delete from public.trips where id = $1 returning id', [t.trip])).toHaveLength(1);
+    expect(await call(t.users.Yan, 'request_closure', { p_trip: t.trip, p_action: 'delete' })).toBe('pending');
+    const { closure } = await call(t.users.Zed, 'trip_overview', { p_trip: t.trip });
+    expect(await call(t.users.Zed, 'vote_closure', { p_trip: t.trip, p_closure: closure.id, p_approve: true })).toBe('deleted');
     for (const table of ['trip_members', 'expenses', 'expense_splits', 'settlements', 'trip_activity']) {
       expect(await db.admin(`select 1 from public.${table} where trip_id = $1`, [t.trip])).toEqual([]);
     }

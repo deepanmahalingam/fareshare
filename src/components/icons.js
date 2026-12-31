@@ -6,6 +6,7 @@ const PATHS = {
   scale: html`<path d="M12 4v16M7 20h10M5 7h14M5 7l-3 7h6zM19 7l-3 7h6z"/>`,
   swap: html`<path d="M4 8h15l-4-4M20 16H5l4 4"/>`,
   sliders: html`<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>`,
+  photo: html`<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="m4 17 5-4 3 2 4-4 5 5"/>`,
   back: html`<path d="m14 6-6 6 6 6"/>`,
   plus: html`<path d="M12 5v14M5 12h14"/>`,
   refresh: html`<path d="M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6"/>`,

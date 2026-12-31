@@ -22,3 +22,14 @@ test('other people\'s actions are described, your own are not', () => {
 test('an older expense sliding into the recent list is not news', () => {
   expect(describeChanges(base, { ...base, recent: [expense('old', 'a', '2026-01-01T00:00:00Z')] })).toEqual([]);
 });
+
+test('photos and requests to archive or delete are described', () => {
+  const photo = (id, by) => ({ id, uploaded_by: by, created_at: '2026-01-05T00:00:00Z' });
+  const closure = { id: 'c', action: 'delete', requested_by: 'a', approved: ['a'] };
+  const asked = { ...base, recent_photos: [photo('p1', 'a'), photo('p2', 'a'), photo('p3', 'd')], closure };
+  expect(describeChanges({ ...base, recent_photos: [] }, asked)).toEqual(['Arun added 2 photos', 'Arun asked to delete this trip']);
+  expect(describeChanges(asked, { ...asked, closure: null })).toEqual(['The request to delete this trip was cancelled']);
+  const archive = { ...asked, closure: { ...closure, action: 'archive' } };
+  expect(describeChanges(archive, { ...asked, closure: null, trip: { currency: 'INR', archived_at: 'x' } })).toEqual(['Everyone approved. The trip is archived']);
+  expect(describeChanges({ ...asked, closure: { ...closure, approved: [] } }, asked)).toEqual(['Arun approved the request to delete']);
+});

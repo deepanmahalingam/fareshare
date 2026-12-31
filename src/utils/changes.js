@@ -29,6 +29,19 @@ export function describeChanges(before, after) {
     if (!old && !s.reversed_at && s.recorded_by !== me) lines.push(`${name[s.recorded_by]} recorded ${money(s.amount_minor)} from ${from} to ${to}`);
     else if (old && !old.reversed_at && s.reversed_at && s.reversed_by !== me) lines.push(`${name[s.reversed_by]} reversed a ${money(s.amount_minor)} payment`);
   }
+
+  const photosKnown = new Set(before.recent_photos?.map((p) => p.id));
+  const newestPhoto = Math.max(0, ...(before.recent_photos ?? []).map((p) => Date.parse(p.created_at)));
+  const added = {};
+  for (const p of after.recent_photos ?? []) {
+    if (p.uploaded_by !== me && !photosKnown.has(p.id) && Date.parse(p.created_at) > newestPhoto) added[p.uploaded_by] = (added[p.uploaded_by] ?? 0) + 1;
+  }
+  for (const [id, n] of Object.entries(added)) lines.push(`${name[id]} added ${n === 1 ? 'a photo' : `${n} photos`}`);
+
+  const [was, is] = [before.closure, after.closure];
+  if (is && is.id !== was?.id && is.requested_by !== me) lines.push(`${name[is.requested_by]} asked to ${is.action} this trip`);
+  if (is && is.id === was?.id) for (const id of is.approved) if (id !== me && !was.approved.includes(id)) lines.push(`${name[id]} approved the request to ${is.action}`);
+  if (was && !is) lines.push(trip.archived_at && !before.trip.archived_at ? 'Everyone approved. The trip is archived' : `The request to ${was.action} this trip was cancelled`);
   return lines;
 }
 

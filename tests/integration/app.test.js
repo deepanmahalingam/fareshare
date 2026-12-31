@@ -97,11 +97,43 @@ test('all pages of a long history are loaded, and edit, archive and delete work'
   const all = await user.allExpenses(trip);
   expect(new Set(all.map((e) => e.id)).size).toBe(205);
   await user.updateTrip(trip, { name: 'Goa again' });
-  await user.updateTrip(trip, { archived_at: new Date().toISOString() });
+  await expect(user.requestClosure(trip, 'archive')).resolves.toBe('archived'); // alone and settled
   await expect(user.saveExpense(spend(trip, data, 1))).rejects.toMatchObject({ code: 'TRIP_ARCHIVED' });
   expect((await user.liveInvitation(trip))).toBeNull();
-  await user.deleteTrip(trip);
+  expect(await user.requestClosure(trip, 'delete')).toBe('deleted');
   expect(await user.myTrips()).toEqual([]);
+});
+
+test('photos are stored privately, shared with the trip, and gone after an approved deletion', async () => {
+  const [creator, friend, outsider] = [await phone(), await phone(), await phone()];
+  const trip = await newTrip(creator);
+  await friend.ensureSession();
+  await outsider.ensureSession();
+  await friend.joinTrip((await creator.createInvitation(trip, 7)).token, { name: 'Arun' });
+
+  const id = randomUUID();
+  const paths = [`${trip}/${id}.jpg`, `${trip}/${id}_t.jpg`];
+  const jpeg = new Blob([new Uint8Array([255, 216, 255, 0, 200])], { type: 'image/jpeg' });
+  await expect(friend.storePhoto(paths[0], jpeg)).rejects.toThrow(); // not registered
+  await friend.addPhoto({ p_id: id, p_trip: trip, p_width: 4, p_height: 3 });
+  for (const path of paths) await friend.storePhoto(path, jpeg);
+  await friend.finishPhoto(id);
+
+  const { photo_count: count, recent_photos: recent } = await creator.tripOverview(trip);
+  expect([count, recent[0].id]).toEqual([1, id]);
+  const [{ signedUrl }] = await creator.signPhotos(paths, 60);
+  expect((await (await fetch(signedUrl)).arrayBuffer()).byteLength).toBe(5);
+  expect((await creator.fetchPhoto(paths[0])).size).toBe(5);
+  expect((await outsider.signPhotos(paths, 60)).every((p) => !p.signedUrl)).toBe(true);
+  await expect(outsider.fetchPhoto(paths[0])).rejects.toThrow();
+
+  expect(await friend.requestClosure(trip, 'delete')).toBe('pending');
+  expect((await creator.openClosures()).filter((c) => c.trip_id === trip)).toHaveLength(1);
+  expect(await outsider.openClosures()).toEqual([]);
+  const { closure } = await creator.tripOverview(trip);
+  expect(await creator.voteClosure(trip, closure.id, true)).toBe('deleted');
+  expect((await creator.cleanPhotos()).removed).toBe(2);
+  expect((await fetch(signedUrl)).status).toBe(400);
 });
 
 test('a network failure is never mistaken for a new visitor', async () => {

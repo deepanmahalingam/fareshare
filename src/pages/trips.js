@@ -27,9 +27,10 @@ function pasteLink() {
   });
 }
 
-const card = (t) => html`<li><a class="card trip-card" href="#/trip/${t.id}"><span class="item-main"><strong>${t.name}</strong>
+const card = (closures) => (t) => html`<li><a class="card trip-card" href="#/trip/${t.id}"><span class="item-main"><strong>${t.name}</strong>
   <small>${[t.destination, formatRange(t.start_date, t.end_date)].filter(Boolean).join(' · ')}</small>
-  <small>${t.member_count} ${t.member_count === 1 ? 'person' : 'people'}</small></span>
+  <small>${t.member_count} ${t.member_count === 1 ? 'person' : 'people'}</small>
+  ${closures[t.id] && html`<small class="pill">Vote open: ${closures[t.id]} this trip</small>`}</span>
   <span class="item-end"><strong>${formatMoney(t.total, t.currency)}</strong><small>${net(t)}</small></span></a></li>`;
 
 export async function mount(root, _params, signal) {
@@ -40,13 +41,14 @@ export async function mount(root, _params, signal) {
 
   async function show() {
     try {
-      const trips = (await currentSession()) ? await api.myTrips() : [];
+      const [trips, open] = (await currentSession()) ? await Promise.all([api.myTrips(), api.openClosures()]) : [[], []];
+      const row = card(Object.fromEntries(open.map((c) => [c.trip_id, c.action])));
       if (signal.aborted) return;
       const active = trips.filter((t) => !t.archived_at);
       const archived = trips.filter((t) => t.archived_at);
       const create = html`<div class="actions"><a class="button primary" href="#/new">${icon('plus')}New trip</a><button class="button" type="button" data-action="paste-link">Join with a link</button></div>`;
-      setHtml(list, trips.length ? html`${create}<ul class="stack">${active.map(card)}</ul>
-        ${archived.length > 0 && html`<details><summary>Archived (${archived.length})</summary><ul class="stack">${archived.map(card)}</ul></details>`}`
+      setHtml(list, trips.length ? html`${create}<ul class="stack">${active.map(row)}</ul>
+        ${archived.length > 0 && html`<details><summary>Archived (${archived.length})</summary><ul class="stack">${archived.map(row)}</ul></details>`}`
         : empty('Plan a trip, split the bill', 'Create a trip and share one link. Friends join with just a name, with no account needed.', create));
     } catch (error) {
       if (!signal.aborted) setHtml(list, errorState(error));
