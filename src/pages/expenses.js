@@ -1,5 +1,6 @@
 import { html, setHtml } from '../app/html.js';
 import { expenseRow } from '../components/expense-details.js';
+import { highlight } from '../components/motion.js';
 import { empty, errorState, loading, options } from '../components/ui.js';
 import * as api from '../database/api.js';
 import { addDays, CATEGORIES, parseDay } from '../utils/format.js';
@@ -23,6 +24,7 @@ export function mount(main, store, signal) {
   let more = false;
   let request = 0; // only the latest request may draw
   let timer = 0;
+  let fresh = [];
 
   const filters = () => ({
     ...(value('category') && { p_category: value('category') }), ...(value('member') && { p_member: value('member') }),
@@ -46,6 +48,8 @@ export function mount(main, store, signal) {
       more = page.length > size;
       rows = [...(next ? rows : []), ...page.slice(0, size)];
       draw();
+      highlight(target, fresh);
+      fresh = [];
     } catch (error) {
       if (mine === request && !signal.aborted) setHtml(target, errorState(error));
     }
@@ -56,10 +60,10 @@ export function mount(main, store, signal) {
   };
   main.querySelector('.filters').addEventListener('input', (event) => changed(event.target.type === 'search' ? 300 : 0), { signal });
   signal.addEventListener('abort', () => clearTimeout(timer));
-  list = { load };
+  list = { load, reload(ids) { fresh = [...ids]; load(); } };
   load();
 }
 
 /** New trip data: reload the rows but leave the filters alone. */
-export const update = () => list.load();
+export const update = (_main, store) => list.reload(store.fresh);
 export const actions = () => ({ 'load-more': () => list.load(true), retry: () => list.load() });

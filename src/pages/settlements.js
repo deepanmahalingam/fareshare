@@ -18,12 +18,12 @@ export function view(data) {
   const owing = data.members.filter((m) => m.net < 0).length;
   const owed = data.members.filter((m) => m.net > 0).length;
 
-  return html`<section class="hero"><p>${left ? 'Still to settle' : 'All settled'}</p><p class="hero-amount">${money(left)}</p>
+  return html`<section class="hero"><p>${left ? 'Still to settle' : 'All settled'}</p><p class="hero-amount" data-count="${left}">${money(left)}</p>
       <p>${left ? `${owing} ${owing === 1 ? 'person owes' : 'people owe'} ${owed} ${owed === 1 ? 'person' : 'people'}` : 'Nobody owes anything'}${paid > 0 && ` · ${money(paid)} already paid`}</p></section>
     <section><h2 class="section">Suggested payments</h2>${plan.length ? html`<ul class="card list">${plan.map((t) => transferRow(data, t))}</ul>` : html`<p class="card pad muted">Everyone is settled up.</p>`}
       <div class="actions"><button class="button" type="button" data-action="copy-summary">Copy summary</button><button class="button" type="button" data-action="share-summary">Share</button></div></section>
     <section><h2 class="section">Payment history${!trip.archived_at && html`<button class="link" type="button" data-action="record-payment">Record other</button>`}</h2>
-      ${settlements.length ? html`<ul class="card list">${settlements.map((s) => html`<li class="transfer ${s.reversed_at && 'reversed'}"><span class="item-main">
+      ${settlements.length ? html`<ul class="card list">${settlements.map((s) => html`<li class="transfer ${s.reversed_at && 'reversed'}" data-id="${s.id}"><span class="item-main">
         <strong>${displayName(data, s.from_member)} paid ${displayName(data, s.to_member)} ${money(s.amount_minor)}</strong>
         <small>${formatDate(s.paid_on)} · recorded by ${displayName(data, s.recorded_by)}</small>${s.note && html`<small>${s.note}</small>`}
         ${s.reversed_at && html`<small>Reversed by ${displayName(data, s.reversed_by)}, ${formatDate(s.reversed_at)}</small>`}</span>

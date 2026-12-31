@@ -15,7 +15,7 @@ export function view(data) {
   const plan = settleUp(members);
   const base = `#/trip/${trip.id}`;
 
-  const hero = html`<section class="hero"><p>Total spent</p><p class="hero-amount">${money(data.total)}</p>
+  const hero = html`<section class="hero"><p>Total spent</p><p class="hero-amount" data-count="${data.total}">${money(data.total)}</p>
     <p>${me.net === 0 ? 'You’re settled up' : me.net > 0 ? html`You get back <strong>${money(me.net)}</strong>` : html`You owe <strong>${money(-me.net)}</strong>`}</p></section>`;
   if (!data.expense_count) {
     return html`${hero}${empty('No expenses yet', trip.archived_at ? 'This trip is archived.' : 'Add the first one with the button below. Everyone on the trip sees it right away.',

@@ -12,7 +12,7 @@ export function expenseRow(e, data) {
   const name = names(data);
   const mine = e.splits.find((s) => s.member_id === data.me)?.share_minor ?? 0;
   return html`<li><button class="item" type="button" data-action="open-expense" data-id="${e.id}">
-    <span class="tile">${icon(e.category)}</span>
+    <span class="tile ${e.category}">${icon(e.category)}</span>
     <span class="item-main"><strong>${e.title}</strong><small>${name[e.paid_by]} paid · ${formatDay(e.expense_at)}</small></span>
     <span class="item-end"><strong>${formatMoney(e.amount_minor, e.currency)}</strong><small>${mine ? `Your share ${formatMoney(mine, e.currency)}` : 'Not included'}</small></span></button></li>`;
 }

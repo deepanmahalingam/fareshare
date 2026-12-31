@@ -2,18 +2,19 @@
 import { writeFileSync } from 'node:fs';
 import { crc32, deflateSync } from 'node:zlib';
 
-const BLUE = [47, 95, 208];
+const GREEN = [31, 77, 58];
+const CREAM = [251, 246, 234];
+const GOLD = [212, 179, 106];
 const out = (name, data) => writeFileSync(new URL(`../public/icons/${name}`, import.meta.url), data);
 
-out('icon.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#2f5fd0"/><g fill="#fff" transform="rotate(30 50 50)"><path d="M46 24a26 26 0 0 0 0 52z"/><path d="M54 24a26 26 0 0 1 0 52z" opacity=".65"/></g></svg>\n`);
+out('icon.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#1f4d3a"/><g fill="#fbf6ea" transform="rotate(30 50 50)"><path d="M46 24a26 26 0 0 0 0 52z"/><path d="M54 24a26 26 0 0 1 0 52z" fill="#d4b36a"/></g></svg>\n`);
 
 function colour(x, y) { // in a 100×100 square
   const a = -Math.PI / 6;
   const dx = (x - 50) * Math.cos(a) - (y - 50) * Math.sin(a);
   const dy = (x - 50) * Math.sin(a) + (y - 50) * Math.cos(a);
   const inside = Math.abs(dx) >= 4 && Math.hypot(Math.abs(dx) - 4, dy) <= 26;
-  const alpha = !inside ? 0 : dx < 0 ? 1 : 0.65;
-  return BLUE.map((c) => c + (255 - c) * alpha);
+  return !inside ? GREEN : dx < 0 ? CREAM : GOLD;
 }
 
 function png(size) {

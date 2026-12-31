@@ -3,8 +3,10 @@
 import { html, onActions, setHtml } from '../app/html.js';
 import { openTrip } from '../app/trip-store.js';
 import { icon } from '../components/icons.js';
-import { empty, errorState, loading } from '../components/ui.js';
+import { countUp, highlight } from '../components/motion.js';
+import { empty, errorState, loading, toast } from '../components/ui.js';
 import { currentSession } from '../services/auth.js';
+import { formatMoney } from '../utils/money.js';
 
 const TABS = {
   home: ['Home', 'home', () => import('./dashboard.js')],
@@ -30,10 +32,14 @@ export async function mount(root, { id, tab: requested = 'home' }, signal) {
     <nav class="tabs" aria-label="Trip">${Object.entries(TABS).map(([key, [label, name]]) => html`<a href="#/trip/${id}${key === 'home' ? '' : `/${key}`}" ${key === tab ? html`aria-current="page"` : ''}>${icon(name)}<span>${label}</span></a>`)}</nav>`);
   const main = root.querySelector('#tab');
   let mounted = false;
+  let shown = 0; // the amount last on screen, so totals count from there
 
   function draw(dataChanged) {
     const { data, error, status } = store;
-    root.querySelector('.sync').textContent = !data ? '' : data.trip.archived_at ? 'Archived' : status === 'live' ? '' : navigator.onLine ? 'Reconnecting…' : 'Offline';
+    const state = !data ? '' : data.trip.archived_at ? 'Archived' : status === 'live' ? 'Live' : navigator.onLine ? 'Reconnecting…' : 'Offline';
+    const sync = root.querySelector('.sync');
+    if (sync.textContent !== state) sync.textContent = state; // unchanged text is not announced again
+    sync.classList.toggle('live', state === 'Live');
     root.querySelector('[data-action=refresh]').classList.toggle('spin', store.refreshing);
     if (!dataChanged) return;
     if (!data) {
@@ -48,8 +54,16 @@ export async function mount(root, { id, tab: requested = 'home' }, signal) {
     else {
       setHtml(main, page.view(data));
       page.mount?.(main, store, signal);
+      main.classList.toggle('enter', !mounted);
       mounted = true;
+      const total = main.querySelector('[data-count]');
+      if (total) {
+        countUp(total, shown, (n) => formatMoney(n, data.trip.currency));
+        shown = Number(total.dataset.count);
+      }
+      highlight(main, store.fresh);
     }
+    if (store.news.length) toast(store.news.length > 1 ? `${store.news[0]}, and ${store.news.length - 1} more` : store.news[0], 'news');
   }
 
   const unsubscribe = store.subscribe(draw);

@@ -1,5 +1,6 @@
 // Holds the open trip. Every number on screen comes from one trip_overview
 // request, which the database computes from the raw records each time.
+import { describeChanges, newIds } from '../utils/changes.js';
 import * as api from '../database/api.js';
 import { watchTrip } from '../services/realtime.js';
 
@@ -27,7 +28,7 @@ function createStore(id) {
   let timer = 0;
 
   const store = {
-    id, data: null, error: null, status: 'connecting', refreshing: false,
+    id, data: null, previous: null, news: [], fresh: [], error: null, status: 'connecting', refreshing: false,
     subscribe(fn) {
       listeners.add(fn);
       return () => listeners.delete(fn);
@@ -57,7 +58,12 @@ function createStore(id) {
     do {
       again = false;
       try {
-        store.data = await api.tripOverview(id);
+        const next = await api.tripOverview(id);
+        if (store.data) {
+          store.news.push(...describeChanges(store.data, next));
+          store.fresh.push(...newIds(store.data, next));
+        }
+        store.data = next;
         store.error = null;
       } catch (error) {
         store.error = error;
@@ -66,6 +72,8 @@ function createStore(id) {
     } while (again && !signal.aborted);
     store.refreshing = false;
     emit(true);
+    store.news = [];
+    store.fresh = [];
   }
 
   // A burst of changes becomes one request.

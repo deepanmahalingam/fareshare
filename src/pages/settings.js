@@ -5,9 +5,9 @@ import { load, store } from '../services/storage.js';
 
 export function mount(root) {
   document.title = 'Settings · FareShare';
-  const theme = load('theme') ?? 'system';
+  const theme = load('theme') ?? 'light';
   setHtml(root, html`<header class="top"><a class="icon-button" href="#/" aria-label="Back">${icon('back')}</a><h1>Settings</h1></header>
-    <main class="content stack"><section class="card pad"><fieldset class="segmented"><legend>Appearance</legend>${[['system', 'System'], ['light', 'Light'], ['dark', 'Dark']].map(([value, label]) => html`<label>
+    <main class="content stack"><section class="card pad"><fieldset class="segmented"><legend>Appearance</legend>${[['light', 'Ivory'], ['dark', 'Green'], ['system', 'Match phone']].map(([value, label]) => html`<label>
       <input type="radio" name="theme" value="${value}" ${value === theme ? html`checked` : ''}><span>${label}</span></label>`)}</fieldset></section>
       <section class="card pad"><label class="field"><span>Your usual name</span><input name="name" maxlength="40" value="${load('name')}"></label>
         <p class="hint">Filled in when you create or join trips. To change your name inside a trip, open its Trip tab.</p></section>
@@ -18,9 +18,8 @@ export function mount(root) {
   root.addEventListener('change', (event) => {
     const { name, value } = event.target;
     if (name === 'theme') {
-      store('theme', value === 'system' ? null : value);
-      if (value === 'system') delete document.documentElement.dataset.theme;
-      else document.documentElement.dataset.theme = value;
+      store('theme', value);
+      window.applyTheme(value); // defined in public/theme.js
     } else if (name === 'name') {
       store('name', value.trim() || null);
       toast('Saved', 'success');
