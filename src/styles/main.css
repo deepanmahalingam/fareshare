@@ -1,5 +1,5 @@
 :root {
-  color-scheme: light dark;
+  color-scheme: light; /* ivory unless theme.js says otherwise */
   /* Ivory, forest green, gold and burgundy; the dark theme is deep green, not black. */
   --bg: light-dark(#f4eee1, #10241b); --surface: light-dark(#fffdf7, #1a3529); --sunken: light-dark(#eae1cf, #264638);
   --text: light-dark(#1d2a23, #f6efdf); --muted: light-dark(#635c4d, #bcc0aa); --line: light-dark(#e2d8c3, #2f5142);
@@ -10,7 +10,7 @@
   --radius: 14px; --shadow: 0 1px 2px rgb(60 45 15 / .06), 0 6px 20px rgb(60 45 15 / .06);
   font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
-:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=system] { color-scheme: light dark; }
 :root[data-theme=dark] { color-scheme: dark; }
 *, ::before, ::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
