@@ -23,6 +23,12 @@ test('an older expense sliding into the recent list is not news', () => {
   expect(describeChanges(base, { ...base, recent: [expense('old', 'a', '2026-01-01T00:00:00Z')] })).toEqual([]);
 });
 
+test('an album shared by someone else is described', () => {
+  const by = (id) => ({ ...base, trip: { ...base.trip, album_url: 'https://photos.app.goo.gl/x', album_by: id } });
+  expect(describeChanges(base, by('a'))).toEqual(['Arun shared a photo album']);
+  expect(describeChanges(base, by('d'))).toEqual([]);
+});
+
 test('photos and requests to archive or delete are described', () => {
   const photo = (id, by) => ({ id, uploaded_by: by, created_at: '2026-01-05T00:00:00Z' });
   const closure = { id: 'c', action: 'delete', requested_by: 'a', approved: ['a'] };

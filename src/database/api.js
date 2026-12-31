@@ -42,6 +42,7 @@ export const openClosures = () => run(supabase.from('trip_closures').select('tri
 
 // Photos
 const bucket = () => supabase.storage.from('trip-photos');
+export const setAlbum = (tripId, url) => rpc('set_album', { p_trip: tripId, p_url: url });
 export const addPhoto = (args) => rpc('add_photo', args);
 export const finishPhoto = (id) => rpc('finish_photo', { p_id: id });
 export const deletePhoto = (id) => rpc('delete_photo', { p_id: id });

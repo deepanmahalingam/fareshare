@@ -10,7 +10,7 @@ The browser is not trusted. Every rule below is enforced in PostgreSQL or an Edg
 | Add expenses, record payments (as themselves) | No | Yes | Yes | Yes |
 | Edit or delete an expense | No | No | Yes | Yes |
 | Reverse a payment | No | If they received it | Yes | Yes |
-| Add photos, see all photos | No | Yes | Yes | Yes |
+| Add photos, see all photos, set the album link | No | Yes | Yes | Yes |
 | Delete a photo | No | No | Yes | Yes |
 | Ask to archive or delete the trip, and vote | No | Yes | Yes | Yes |
 | Archive or delete without everyone's approval, or with money owed | No | No | No | **No** |
@@ -28,6 +28,7 @@ The browser is not trusted. Every rule below is enforced in PostgreSQL or an Edg
 
 - The photo bucket is private. Storage policies let only current participants read a trip's files, and let you upload only a photo you have just registered. Clients can't overwrite or delete stored files.
 - Photos are shown through signed links that work for an hour. Anyone given such a link can open that one photo until it expires, and someone removed from the trip can still use links they already loaded.
+- The album link must be a shared Google Photos or Drive address; the database refuses anything else. The album follows Google's own sharing settings: anyone with its link can open it, and it is not deleted with the trip.
 - Nobody can write votes directly or delete a trip through the API, including the creator.
 - **The creator can still remove people from a trip**, and removed people have no vote. Removing someone cancels any open request, so it can't push through a vote already under way, but a new request then needs only the people left. The same applies when a lost phone leaves someone unable to vote: use **New phone** or remove them, then ask again.
 

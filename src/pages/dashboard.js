@@ -1,5 +1,6 @@
 import { html } from '../app/html.js';
 import { barList, bindDayChart, dayChart } from '../components/charts.js';
+import { albumLink } from '../components/album.js';
 import { closureCard } from '../components/closure.js';
 import { expenseRow } from '../components/expense-details.js';
 import { photoTile } from '../components/photo-tile.js';
@@ -19,8 +20,9 @@ export function view(data) {
   const plan = settleUp(members);
   const base = `#/trip/${trip.id}`;
 
-  const photos = data.photo_count > 0 && html`<section><h2 class="section">Photos<a href="${base}/photos">See all ${data.photo_count}</a></h2>
-    <ul class="photos strip">${data.recent_photos.map((p) => html`<li>${photoTile(p, data)}</li>`)}</ul></section>`;
+  const photos = (data.photo_count > 0 || trip.album_url) && html`<section><h2 class="section">Photos<a href="${base}/photos">${data.photo_count > 0 ? `See all ${data.photo_count}` : 'Photos tab'}</a></h2>
+    ${data.photo_count > 0 && html`<ul class="photos strip">${data.recent_photos.map((p) => html`<li>${photoTile(p, data)}</li>`)}</ul>`}
+    ${trip.album_url && html`<div class="actions">${albumLink(trip.album_url)}</div>`}</section>`;
   const hero = html`${closureCard(data)}<section class="hero"><p>Total spent</p><p class="hero-amount" data-count="${data.total}">${money(data.total)}</p>
     <p>${me.net === 0 ? 'You’re settled up' : me.net > 0 ? html`You get back <strong>${money(me.net)}</strong>` : html`You owe <strong>${money(-me.net)}</strong>`}</p></section>`;
   if (!data.expense_count) {

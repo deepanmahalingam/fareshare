@@ -53,15 +53,18 @@ export async function uploadPhotos(tripId, files) {
   let added = 0;
   let problem = null;
   for (const file of files) {
+    let id = null;
     try {
       const { full, thumb } = await prepare(file);
-      const id = crypto.randomUUID();
-      await api.addPhoto({ p_id: id, p_trip: tripId, p_width: full.width, p_height: full.height });
+      const next = crypto.randomUUID();
+      await api.addPhoto({ p_id: next, p_trip: tripId, p_width: full.width, p_height: full.height });
+      id = next;
       await Promise.all([api.storePhoto(photoPath(tripId, id), full.blob), api.storePhoto(photoPath(tripId, id, true), thumb.blob)]);
       await api.finishPhoto(id);
       added += 1;
     } catch (error) {
       problem = error;
+      if (id) api.deletePhoto(id).catch(() => { /* cleared by the server within the hour */ }); // frees its place
       if (error.code !== 'BAD_PHOTO') break; // the rest would fail the same way
     }
     upload.done += 1;

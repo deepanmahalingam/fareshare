@@ -112,6 +112,26 @@ describe('archive and delete', () => {
   });
 });
 
+test('anyone on the trip can set the album link, and only to a shared Google album', async () => {
+  const t = await makeTrip(db, ['Deepak', 'Arun']);
+  const set = (who, url) => call(t, who, 'set_album', { p_trip: t.trip, p_url: url });
+  for (const url of ['https://photos.app.goo.gl/AbC123', 'https://photos.google.com/share/AF1Qip?key=x', 'https://drive.google.com/drive/folders/1a?usp=sharing']) {
+    await set('Arun', url);
+    expect((await overview(t)).trip).toMatchObject({ album_url: url, album_by: t.members.Arun });
+  }
+  for (const url of ['javascript:alert(1)', 'https://evil.example/photos.app.goo.gl/x', 'https://photos.app.goo.gl.evil.example/x', 'https://photos.google.com@evil.example/share/x',
+    'http://photos.app.goo.gl/x', 'https://photos.google.com/album/private', 'https://photos.app.goo.gl/x" onclick="y', `https://photos.app.goo.gl/${'x'.repeat(500)}`, '']) {
+    await expect(set('Arun', url), url).rejects.toThrow('BAD_ALBUM_LINK');
+  }
+  await expect(set(await db.createUser(), 'https://photos.app.goo.gl/x')).rejects.toThrow('NOT_FOUND');
+  await expect(db.as('authenticated', t.users.Deepak, (q) => q("update public.trips set album_url = 'https://photos.app.goo.gl/x' where id = $1", [t.trip]))).rejects.toThrow(/permission denied/);
+  await set('Deepak', null);
+  expect((await overview(t)).trip).toMatchObject({ album_url: null, album_by: null });
+  await ask(t, 'Deepak', 'archive');
+  await vote(t, 'Arun');
+  await expect(set('Deepak', 'https://photos.app.goo.gl/x')).rejects.toThrow('TRIP_ARCHIVED');
+});
+
 describe('photos', () => {
   const store = (t, who, id, suffix = '') => db.as('authenticated', t.users[who] ?? who, (q) => q("insert into storage.objects (bucket_id, name) values ('trip-photos', $1)", [`${t.trip}/${id}${suffix}.jpg`]));
   const register = (t, who, id = randomUUID()) => call(t, who, 'add_photo', { p_id: id, p_trip: t.trip, p_width: 1600, p_height: 1200 }).then(() => id);
@@ -167,9 +187,9 @@ describe('photos', () => {
     expect(await db.admin('select 1 from storage.objects where name like $1', [`${t.trip}%`])).toEqual([]);
   });
 
-  test('a trip holds at most 300 photos', async () => {
+  test('a trip holds at most 30 photos', async () => {
     const t = await makeTrip(db, ['Deepak']);
-    await db.admin("insert into public.trip_photos (id, trip_id, uploaded_by, width, height, ready) select gen_random_uuid(), $1, $2, 1, 1, true from generate_series(1, 300)", [t.trip, t.members.Deepak]);
+    await db.admin("insert into public.trip_photos (id, trip_id, uploaded_by, width, height, ready) select gen_random_uuid(), $1, $2, 1, 1, true from generate_series(1, 30)", [t.trip, t.members.Deepak]);
     await expect(register(t, 'Deepak')).rejects.toThrow('TOO_MANY_PHOTOS');
   });
 });

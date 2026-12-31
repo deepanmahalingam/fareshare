@@ -52,7 +52,7 @@ The service worker stores only the built app files. Supabase responses are never
 
 ## Photos
 
-The browser resizes each photo to 1800 px plus a 360 px thumbnail and re-encodes it as JPEG, which also removes the location stored by the camera. `add_photo` registers the photo, which is what allows its two files to be uploaded; `finish_photo` makes it visible once both are stored. A trip holds up to 300 photos, roughly 100 to 200 MB. Supabase's free plan includes 1 GB of storage for the whole project.
+The browser resizes each photo to 1800 px plus a 360 px thumbnail and re-encodes it as JPEG, which also removes the location stored by the camera. `add_photo` registers the photo, which is what allows its two files to be uploaded; `finish_photo` makes it visible once both are stored. A trip holds up to 30 photos, roughly 15 MB. Supabase's free plan includes 1 GB of storage for the whole project, so the full collection belongs in a shared Google Photos album or Drive folder, whose link anyone on the trip can set (`set_album`).
 
 Deleting a photo or a trip queues its files in `private.photo_cleanup`, because SQL can't remove stored files. The app then calls `clean-photos`, which deletes whatever is queued. If that call is lost, the next one picks the files up.
 

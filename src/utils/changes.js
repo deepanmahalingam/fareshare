@@ -38,6 +38,8 @@ export function describeChanges(before, after) {
   }
   for (const [id, n] of Object.entries(added)) lines.push(`${name[id]} added ${n === 1 ? 'a photo' : `${n} photos`}`);
 
+  if (trip.album_url && trip.album_url !== before.trip.album_url && trip.album_by !== me) lines.push(`${name[trip.album_by]} shared a photo album`);
+
   const [was, is] = [before.closure, after.closure];
   if (is && is.id !== was?.id && is.requested_by !== me) lines.push(`${name[is.requested_by]} asked to ${is.action} this trip`);
   if (is && is.id === was?.id) for (const id of is.approved) if (id !== me && !was.approved.includes(id)) lines.push(`${name[id]} approved the request to ${is.action}`);
